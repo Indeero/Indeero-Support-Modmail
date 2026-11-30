@@ -58,6 +58,7 @@ from core.utils import (
 
 logger = getLogger(__name__)
 
+
 # ============================================================
 # BETTER STACK HEARTBEAT MONITORING
 # Configure BETTERSTACK_HEARTBEAT_URL in your Railway variables.
@@ -101,8 +102,6 @@ async def betterstack_heartbeat_loop(bot):
             logger.exception("[BETTERSTACK] Heartbeat request failed.")
 
         await asyncio.sleep(BETTERSTACK_HEARTBEAT_INTERVAL)
-# ============================================================
-# ============================================================
 
 temp_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp")
 if not os.path.exists(temp_dir):
@@ -688,6 +687,12 @@ class ModmailBot(commands.Bot):
         self.post_metadata.start()
         self.autoupdate.start()
         self.log_expiry.start()
+
+        # Start Better Stack monitoring from the main bot lifecycle.
+        self._betterstack_heartbeat_task = asyncio.create_task(
+            betterstack_heartbeat_loop(self)
+        )
+
         self._started = True
 
     async def convert_emoji(self, name: str) -> str:
