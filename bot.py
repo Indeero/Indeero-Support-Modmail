@@ -58,6 +58,52 @@ from core.utils import (
 
 logger = getLogger(__name__)
 
+# ============================================================
+# BETTER STACK HEARTBEAT MONITORING
+# Configure BETTERSTACK_HEARTBEAT_URL in your Railway variables.
+# Sends an immediate heartbeat once Discord is ready, then every 60 seconds.
+# ============================================================
+
+BETTERSTACK_HEARTBEAT_INTERVAL = 60
+
+
+async def betterstack_heartbeat_loop(bot):
+    await bot.wait_until_ready()
+
+    heartbeat_url = os.getenv("BETTERSTACK_HEARTBEAT_URL")
+    if not heartbeat_url:
+        logger.error(
+            "[BETTERSTACK] BETTERSTACK_HEARTBEAT_URL is not configured."
+        )
+        return
+
+    logger.info("[BETTERSTACK] Heartbeat monitoring started.")
+
+    while not bot.is_closed():
+        try:
+            if bot.session is None or bot.session.closed:
+                logger.error("[BETTERSTACK] HTTP session is unavailable.")
+            else:
+                async with bot.session.get(heartbeat_url, timeout=10) as response:
+                    if 200 <= response.status < 300:
+                        logger.info(
+                            "[BETTERSTACK] Heartbeat successful: HTTP %s",
+                            response.status,
+                        )
+                    else:
+                        logger.error(
+                            "[BETTERSTACK] Heartbeat failed: HTTP %s",
+                            response.status,
+                        )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("[BETTERSTACK] Heartbeat request failed.")
+
+        await asyncio.sleep(BETTERSTACK_HEARTBEAT_INTERVAL)
+# ============================================================
+# ============================================================
+
 temp_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp")
 if not os.path.exists(temp_dir):
     os.mkdir(temp_dir)
