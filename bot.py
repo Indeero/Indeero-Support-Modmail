@@ -1,31 +1,5 @@
 __version__ = "4.2.1"
 
-// Better Stack Heartbeat Configuration
-const BETTERSTACK_HEARTBEAT_URL = process.env.BETTERSTACK_HEARTBEAT_URL;
-const HEARTBEAT_INTERVAL = 60 * 1000; // 60 seconds
-
-async function sendHeartbeat() {
-    if (!client.isReady()) return;
-
-    if (!BETTERSTACK_HEARTBEAT_URL) {
-        console.error("Better Stack heartbeat URL is not configured.");
-        return;
-    }
-
-    try {
-        const response = await fetch(BETTERSTACK_HEARTBEAT_URL, {
-            method: "GET",
-            signal: AbortSignal.timeout(10000)
-        });
-
-        if (!response.ok) {
-            console.error(`Better Stack heartbeat failed: HTTP ${response.status}`);
-        }
-    } catch (error) {
-        console.error("Better Stack heartbeat error:", error.message);
-    }
-}
-
 import asyncio
 import copy
 import hashlib
