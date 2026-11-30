@@ -24,6 +24,39 @@ from core.utils import *
 
 logger = getLogger(__name__)
 
+# ============================================================
+# BETTER STACK HEARTBEAT MONITORING
+# Configure BETTERSTACK_HEARTBEAT_URL in your Railway variables.
+# Sends a heartbeat every 60 seconds after the bot is ready.
+# ============================================================
+
+async def betterstack_heartbeat_task(bot):
+    await bot.wait_until_ready()
+
+    heartbeat_url = os.getenv("BETTERSTACK_HEARTBEAT_URL")
+    if not heartbeat_url:
+        logger.warning("[BETTERSTACK] Heartbeat URL is not configured.")
+        return
+
+    logger.info("[BETTERSTACK] Heartbeat monitoring started.")
+
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        while not bot.is_closed():
+            try:
+                async with session.get(heartbeat_url) as response:
+                    if response.status < 200 or response.status >= 300:
+                        logger.warning(
+                            "[BETTERSTACK] Heartbeat request returned HTTP %s.",
+                            response.status,
+                        )
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                logger.error("[BETTERSTACK] Heartbeat request failed: %s", error)
+
+            await asyncio.sleep(60)
+
 
 class Modmail(commands.Cog):
     """Commands directly related to Modmail functionality."""
